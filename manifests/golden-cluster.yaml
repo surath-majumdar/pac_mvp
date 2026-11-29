@@ -8,6 +8,13 @@ spec:
   podTemplate:
     annotations:
       eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/confluent-kafka-role"
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: kraft-golden
     # New: Topology Spread for AZ distribution 
   dataVolumeCapacity: 100Gi
   image:
@@ -31,11 +38,30 @@ spec:
   # New Enforced Encrypted Storage Class
   storageClass:
     name: gp3-encrypted
+  rack:
+    topology: topology.kubernetes.io/zone
   dependencies:
     kRaftController:
       clusterRef:
-        name: kraft-golden
+        name: kraft-golden  
   podTemplate:
     annotations:
-      eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/confluent-kafka-role"    
+      eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/confluent-kafka-role"
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                    - kafka
+            topologyKey: "kubernetes.io/hostname"
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: kafka-golden  
 
